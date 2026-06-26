@@ -1,6 +1,7 @@
 package com.pharmacy.inventory.controller;
 
 import com.pharmacy.inventory.dto.request.AddStockRequest;
+import com.pharmacy.inventory.dto.request.DeductStockRequest;
 import com.pharmacy.inventory.dto.request.StockAdjustmentRequest;
 import com.pharmacy.inventory.dto.response.InventoryItemResponse;
 import com.pharmacy.inventory.dto.response.InventoryTransactionResponse;
@@ -27,6 +28,13 @@ public class InventoryController {
     @PostMapping
     public ResponseEntity<InventoryItemResponse> addStock(@Valid @RequestBody AddStockRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(inventoryService.addStock(request));
+    }
+
+    @PostMapping("/deduct")
+    public ResponseEntity<Void> deductStock(@Valid @RequestBody DeductStockRequest request) {
+        inventoryService.deductStockForPrescription(
+                request.getMedicineId(), request.getQuantity(), request.getPrescriptionId());
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}/adjust")

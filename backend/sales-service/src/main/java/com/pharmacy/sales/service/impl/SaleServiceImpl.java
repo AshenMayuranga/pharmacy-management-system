@@ -2,8 +2,11 @@ package com.pharmacy.sales.service.impl;
 
 import com.pharmacy.sales.client.MedicineClient;
 import com.pharmacy.sales.client.PatientClient;
+import com.pharmacy.sales.client.PrescriptionClient;
 import com.pharmacy.sales.dto.request.CreateSaleRequest;
+import com.pharmacy.sales.dto.request.PrescriptionItemQuantityRequest;
 import com.pharmacy.sales.dto.request.SaleItemRequest;
+import com.pharmacy.sales.dto.request.UpdatePrescriptionQuantitiesRequest;
 import com.pharmacy.sales.dto.response.*;
 import com.pharmacy.sales.exception.ResourceNotFoundException;
 import com.pharmacy.sales.exception.SaleException;
@@ -37,6 +40,7 @@ public class SaleServiceImpl implements SaleService {
     private final SaleRepository saleRepository;
     private final MedicineClient medicineClient;
     private final PatientClient patientClient;
+    private final PrescriptionClient prescriptionClient;
     private final SaleEventProducer saleEventProducer;
 
     @Override
@@ -116,6 +120,24 @@ public class SaleServiceImpl implements SaleService {
                 .build();
         saleEventProducer.publishSaleCompleted(event);
 
+        // If this sale is tied to a prescription, sync the dispensed quantities (best-effort)
+        if (request.getPrescriptionId() != null) {
+            try {
+                List<PrescriptionItemQuantityRequest> prescriptionItems = request.getItems().stream()
+                        .map(item -> PrescriptionItemQuantityRequest.builder()
+                                .medicineId(item.getMedicineId())
+                                .quantityToAdd(item.getQuantity())
+                                .build())
+                        .toList();
+                prescriptionClient.updateDispensedQuantities(
+                        request.getPrescriptionId(),
+                        UpdatePrescriptionQuantitiesRequest.builder().items(prescriptionItems).build());
+            } catch (Exception e) {
+                log.warn("Failed to update prescription {} dispensed quantities after sale {}: {}",
+                        request.getPrescriptionId(), sale.getInvoiceNumber(), e.getMessage());
+            }
+        }
+
         return toResponse(sale);
     }
 
@@ -153,8 +175,23 @@ public class SaleServiceImpl implements SaleService {
         if (sale.getStatus() == Sale.SaleStatus.VOIDED) {
             throw new SaleException("Sale " + sale.getInvoiceNumber() + " is already voided");
         }
+        if (sale.getStatus() != Sale.SaleStatus.COMPLETED) {
+            throw new SaleException("Only completed sales can be voided");
+        }
         sale.setStatus(Sale.SaleStatus.VOIDED);
         sale.setNotes((sale.getNotes() != null ? sale.getNotes() + " | " : "") + "VOIDED: " + reason);
+        return toResponse(saleRepository.save(sale));
+    }
+
+    @Override
+    @Transactional
+    public SaleResponse refundSale(Long id, String reason) {
+        Sale sale = findSale(id);
+        if (sale.getStatus() != Sale.SaleStatus.COMPLETED) {
+            throw new SaleException("Only completed sales can be refunded. Current status: " + sale.getStatus());
+        }
+        sale.setStatus(Sale.SaleStatus.REFUNDED);
+        sale.setNotes((sale.getNotes() != null ? sale.getNotes() + " | " : "") + "REFUNDED: " + reason);
         return toResponse(saleRepository.save(sale));
     }
 

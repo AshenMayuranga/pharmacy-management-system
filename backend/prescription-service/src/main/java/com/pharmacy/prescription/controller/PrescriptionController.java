@@ -2,6 +2,7 @@ package com.pharmacy.prescription.controller;
 
 import com.pharmacy.prescription.dto.request.CreatePrescriptionRequest;
 import com.pharmacy.prescription.dto.request.DispensePrescriptionRequest;
+import com.pharmacy.prescription.dto.request.UpdateQuantitiesRequest;
 import com.pharmacy.prescription.dto.response.PrescriptionResponse;
 import com.pharmacy.prescription.model.Prescription.PrescriptionStatus;
 import com.pharmacy.prescription.service.PrescriptionService;
@@ -64,6 +65,13 @@ public class PrescriptionController {
             @PathVariable Long id,
             @Valid @RequestBody DispensePrescriptionRequest request) {
         return ResponseEntity.ok(prescriptionService.dispense(id, request));
+    }
+
+    @PutMapping("/{id}/update-quantities")
+    public ResponseEntity<PrescriptionResponse> updateDispensedQuantities(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateQuantitiesRequest request) {
+        return ResponseEntity.ok(prescriptionService.updateDispensedQuantities(id, request));
     }
 
     @PutMapping("/{id}/cancel")

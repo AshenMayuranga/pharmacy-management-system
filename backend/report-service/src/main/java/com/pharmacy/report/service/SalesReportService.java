@@ -99,7 +99,7 @@ public class SalesReportService {
         return LiveMetricsResponse.builder()
                 .date(metricsTracker.getCurrentDate())
                 .salesToday(metricsTracker.getSalesToday())
-                .revenuToday(metricsTracker.getRevenueToday())
+                .revenueToday(metricsTracker.getRevenueToday())
                 .totalItemsSoldToday(metricsTracker.getItemsSoldToday())
                 .lastUpdated(metricsTracker.getLastUpdated())
                 .build();

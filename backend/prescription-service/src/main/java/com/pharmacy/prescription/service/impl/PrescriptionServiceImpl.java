@@ -1,10 +1,14 @@
 package com.pharmacy.prescription.service.impl;
 
+import com.pharmacy.prescription.client.InventoryClient;
 import com.pharmacy.prescription.client.MedicineClient;
 import com.pharmacy.prescription.client.PatientClient;
 import com.pharmacy.prescription.dto.request.CreatePrescriptionRequest;
+import com.pharmacy.prescription.dto.request.DeductStockRequest;
 import com.pharmacy.prescription.dto.request.DispenseItemRequest;
 import com.pharmacy.prescription.dto.request.DispensePrescriptionRequest;
+import com.pharmacy.prescription.dto.request.UpdateQuantitiesRequest;
+import com.pharmacy.prescription.dto.request.UpdateQuantityItem;
 import com.pharmacy.prescription.dto.response.MedicineResponse;
 import com.pharmacy.prescription.dto.response.PatientResponse;
 import com.pharmacy.prescription.dto.response.PrescriptionItemResponse;
@@ -40,6 +44,7 @@ public class PrescriptionServiceImpl implements PrescriptionService {
     private final PrescriptionItemRepository itemRepository;
     private final PatientClient patientClient;
     private final MedicineClient medicineClient;
+    private final InventoryClient inventoryClient;
 
     @Override
     @Transactional
@@ -160,6 +165,64 @@ public class PrescriptionServiceImpl implements PrescriptionService {
         prescription.setStatus(allDispensed
                 ? PrescriptionStatus.DISPENSED
                 : PrescriptionStatus.PARTIALLY_DISPENSED);
+
+        Prescription saved = prescriptionRepository.save(prescription);
+
+        // Deduct stock from inventory for each dispensed item (best-effort)
+        for (DispenseItemRequest dispenseItem : request.getItems()) {
+            try {
+                inventoryClient.deductStock(DeductStockRequest.builder()
+                        .medicineId(dispenseItem.getMedicineId())
+                        .quantity(dispenseItem.getQuantityToDispense())
+                        .prescriptionId(id)
+                        .reason("Direct prescription dispense")
+                        .build());
+            } catch (Exception e) {
+                log.warn("Failed to deduct stock for medicine {} (prescription {}): {}",
+                        dispenseItem.getMedicineId(), id, e.getMessage());
+            }
+        }
+
+        PatientResponse patient = patientClient.getPatientById(saved.getPatientId());
+        return toResponse(saved, patient);
+    }
+
+    @Override
+    @Transactional
+    public PrescriptionResponse updateDispensedQuantities(Long id, UpdateQuantitiesRequest request) {
+        Prescription prescription = findById(id);
+
+        Map<Long, PrescriptionItem> itemsByMedicineId = prescription.getItems().stream()
+                .collect(Collectors.toMap(PrescriptionItem::getMedicineId, Function.identity()));
+
+        for (UpdateQuantityItem update : request.getItems()) {
+            PrescriptionItem item = itemsByMedicineId.get(update.getMedicineId());
+            if (item == null) {
+                log.warn("Medicine {} not found in prescription {} — skipping", update.getMedicineId(), id);
+                continue;
+            }
+            int remaining = item.getQuantityPrescribed() - item.getQuantityDispensed();
+            int toAdd = Math.min(update.getQuantityToAdd(), remaining);
+            if (toAdd < update.getQuantityToAdd()) {
+                log.warn("Capping dispense for medicine {} in prescription {}: requested {}, remaining {}",
+                        update.getMedicineId(), id, update.getQuantityToAdd(), remaining);
+            }
+            if (toAdd > 0) {
+                item.setQuantityDispensed(item.getQuantityDispensed() + toAdd);
+                itemRepository.save(item);
+            }
+        }
+
+        boolean allDispensed = prescription.getItems().stream()
+                .allMatch(i -> i.getQuantityDispensed().equals(i.getQuantityPrescribed()));
+        boolean anyDispensed = prescription.getItems().stream()
+                .anyMatch(i -> i.getQuantityDispensed() > 0);
+
+        if (allDispensed) {
+            prescription.setStatus(PrescriptionStatus.DISPENSED);
+        } else if (anyDispensed) {
+            prescription.setStatus(PrescriptionStatus.PARTIALLY_DISPENSED);
+        }
 
         Prescription saved = prescriptionRepository.save(prescription);
         PatientResponse patient = patientClient.getPatientById(saved.getPatientId());

@@ -20,5 +20,6 @@ public interface InventoryService {
     Page<InventoryTransactionResponse> getTransactionsByMedicine(Long medicineId, Pageable pageable);
     Integer getTotalStock(Long medicineId);
     void deductStockForSale(Long medicineId, Integer quantity, Long saleId);
+    void deductStockForPrescription(Long medicineId, Integer quantity, Long prescriptionId);
     void checkAndPublishAlerts();
 }

@@ -2,16 +2,19 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { logout } from '../store/authSlice';
 import { RootState } from '../store';
+import { User } from '../types';
 
-const navItems = [
-  { to: '/dashboard',     label: 'Dashboard' },
-  { to: '/medicines',     label: 'Medicines' },
-  { to: '/inventory',     label: 'Inventory' },
-  { to: '/prescriptions', label: 'Prescriptions' },
-  { to: '/patients',      label: 'Patients' },
-  { to: '/sales',         label: 'Sales' },
-  { to: '/suppliers',     label: 'Suppliers' },
-  { to: '/reports',       label: 'Reports' },
+type Role = User['role'];
+
+const navItems: { to: string; label: string; roles: Role[] }[] = [
+  { to: '/dashboard',     label: 'Dashboard',     roles: ['ADMIN', 'PHARMACIST', 'CASHIER', 'SUPPLIER_MANAGER', 'DOCTOR'] },
+  { to: '/medicines',     label: 'Medicines',     roles: ['ADMIN', 'PHARMACIST', 'CASHIER', 'SUPPLIER_MANAGER', 'DOCTOR'] },
+  { to: '/inventory',     label: 'Inventory',     roles: ['ADMIN', 'PHARMACIST', 'SUPPLIER_MANAGER'] },
+  { to: '/prescriptions', label: 'Prescriptions', roles: ['ADMIN', 'PHARMACIST', 'CASHIER', 'DOCTOR'] },
+  { to: '/patients',      label: 'Patients',      roles: ['ADMIN', 'PHARMACIST', 'CASHIER', 'DOCTOR'] },
+  { to: '/sales',         label: 'Sales',         roles: ['ADMIN', 'PHARMACIST', 'CASHIER'] },
+  { to: '/suppliers',     label: 'Suppliers',     roles: ['ADMIN', 'SUPPLIER_MANAGER'] },
+  { to: '/reports',       label: 'Reports',       roles: ['ADMIN', 'PHARMACIST', 'SUPPLIER_MANAGER'] },
 ];
 
 export default function Layout() {
@@ -24,6 +27,10 @@ export default function Layout() {
     navigate('/login');
   };
 
+  const visibleNavItems = navItems.filter(
+    (item) => user && item.roles.includes(user.role)
+  );
+
   return (
     <div className="flex h-screen bg-gray-50">
       <aside className="w-56 bg-blue-800 text-white flex flex-col">
@@ -31,7 +38,7 @@ export default function Layout() {
           PharmaCare
         </div>
         <nav className="flex-1 py-4">
-          {navItems.map((item) => (
+          {visibleNavItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

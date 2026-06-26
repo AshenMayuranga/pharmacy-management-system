@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 public class LiveMetricsResponse {
     private LocalDate date;
     private long salesToday;
-    private BigDecimal revenuToday;
+    private BigDecimal revenueToday;
     private long totalItemsSoldToday;
     private LocalDateTime lastUpdated;
 }

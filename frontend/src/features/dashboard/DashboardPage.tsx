@@ -51,7 +51,7 @@ export default function DashboardPage() {
       <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">Today</h2>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <MetricCard label="Sales Today"     value={metrics?.salesToday ?? '—'}  color="blue" />
-        <MetricCard label="Revenue Today"   value={metrics ? `$${Number(metrics.revenuToday).toFixed(2)}` : '—'} color="green" />
+        <MetricCard label="Revenue Today"   value={metrics ? `$${Number(metrics.revenueToday).toFixed(2)}` : '—'} color="green" />
         <MetricCard label="Items Sold"      value={metrics?.totalItemsSoldToday ?? '—'} color="blue" />
         <MetricCard label="Low Stock Items" value={inventory?.lowStockCount ?? '—'} color="red"
           sub={inventory ? `${inventory.expiringWithin7DaysCount} expiring in 7 days` : undefined} />

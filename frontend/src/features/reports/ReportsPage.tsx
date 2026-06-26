@@ -80,7 +80,7 @@ export default function ReportsPage() {
             <div className="bg-white rounded-xl border p-4 text-sm">
               <StatRow label="Date"            value={liveQuery.data?.liveMetrics.date ?? '—'} />
               <StatRow label="Sales Today"     value={liveQuery.data?.liveMetrics.salesToday ?? 0} highlight />
-              <StatRow label="Revenue Today"   value={`$${Number(liveQuery.data?.liveMetrics.revenuToday ?? 0).toFixed(2)}`} highlight />
+              <StatRow label="Revenue Today"   value={`$${Number(liveQuery.data?.liveMetrics.revenueToday ?? 0).toFixed(2)}`} highlight />
               <StatRow label="Items Sold"      value={liveQuery.data?.liveMetrics.totalItemsSoldToday ?? 0} />
             </div>
             <p className="text-xs text-gray-400 mt-3">Auto-refreshes every 30 seconds from Kafka stream.</p>

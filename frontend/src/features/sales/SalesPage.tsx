@@ -56,6 +56,12 @@ export default function SalesPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['sales'] }),
   });
 
+  const refundMut = useMutation({
+    mutationFn: ({ id, reason }: { id: number; reason: string }) =>
+      salesApi.put(`/${id}/refund`, { reason }).then(r => r.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['sales'] }),
+  });
+
   const addToCart = (med: Medicine) => {
     setCart(prev => {
       const existing = prev.find(i => i.medicineId === med.id);
@@ -241,8 +247,15 @@ export default function SalesPage() {
                       <td className="px-4 py-3 text-right">
                         <button onClick={() => setViewSale(s)} className="text-blue-600 hover:underline text-xs mr-3">View</button>
                         {s.status === 'COMPLETED' && (
-                          <button onClick={() => { const r = prompt('Reason for void?'); if (r) voidMut.mutate({ id: s.id, reason: r }); }}
-                            className="text-red-500 hover:underline text-xs">Void</button>
+                          <>
+                            <button
+                              onClick={() => { const r = prompt('Reason for void?'); if (r) voidMut.mutate({ id: s.id, reason: r }); }}
+                              className="text-red-500 hover:underline text-xs">Void</button>
+                            <span className="mx-1 text-gray-300">|</span>
+                            <button
+                              onClick={() => { const r = prompt('Reason for refund?'); if (r) refundMut.mutate({ id: s.id, reason: r }); }}
+                              className="text-orange-500 hover:underline text-xs">Refund</button>
+                          </>
                         )}
                       </td>
                     </tr>

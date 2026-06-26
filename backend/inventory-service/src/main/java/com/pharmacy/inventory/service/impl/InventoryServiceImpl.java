@@ -190,6 +190,41 @@ public class InventoryServiceImpl implements InventoryService {
     }
 
     @Override
+    @Transactional
+    public void deductStockForPrescription(Long medicineId, Integer quantity, Long prescriptionId) {
+        List<InventoryItem> batches = inventoryRepository
+                .findAvailableBatchesByMedicineId(medicineId, LocalDate.now());
+
+        int remaining = quantity;
+        for (InventoryItem batch : batches) {
+            if (remaining <= 0) break;
+
+            int deduct = Math.min(batch.getQuantityInStock(), remaining);
+            batch.setQuantityInStock(batch.getQuantityInStock() - deduct);
+            remaining -= deduct;
+
+            InventoryItem saved = inventoryRepository.save(batch);
+            recordTransaction(saved, TransactionType.STOCK_OUT, deduct, "Prescription dispense", prescriptionId);
+
+            if (saved.getQuantityInStock() <= saved.getReorderLevel()) {
+                MedicineResponse medicine = medicineClient.getMedicineById(medicineId);
+                eventProducer.sendLowStockAlert(LowStockEvent.builder()
+                        .medicineId(medicineId)
+                        .medicineName(medicine.getName())
+                        .batchNumber(saved.getBatchNumber())
+                        .currentStock(saved.getQuantityInStock())
+                        .reorderLevel(saved.getReorderLevel())
+                        .build());
+            }
+        }
+
+        if (remaining > 0) {
+            log.warn("Could not fully deduct stock for medicine {} (prescription {}). Shortfall: {}",
+                    medicineId, prescriptionId, remaining);
+        }
+    }
+
+    @Override
     public void checkAndPublishAlerts() {
         LocalDate expiryThreshold = LocalDate.now().plusDays(expiryAlertDays);
 

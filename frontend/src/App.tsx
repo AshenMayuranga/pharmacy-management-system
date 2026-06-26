@@ -18,6 +18,7 @@ import SalesPage from './features/sales/SalesPage';
 import SuppliersPage from './features/suppliers/SuppliersPage';
 import ReportsPage from './features/reports/ReportsPage';
 import PrivateRoute from './components/PrivateRoute';
+import RoleRoute from './components/RoleRoute';
 import Layout from './components/Layout';
 
 export default function App() {
@@ -30,14 +31,36 @@ export default function App() {
             <Route element={<PrivateRoute />}>
               <Route element={<Layout />}>
                 <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                <Route path="/dashboard"     element={<DashboardPage />} />
-                <Route path="/medicines"     element={<MedicinesPage />} />
-                <Route path="/inventory"     element={<InventoryPage />} />
-                <Route path="/prescriptions" element={<PrescriptionsPage />} />
-                <Route path="/patients"      element={<PatientsPage />} />
-                <Route path="/sales"         element={<SalesPage />} />
-                <Route path="/suppliers"     element={<SuppliersPage />} />
-                <Route path="/reports"       element={<ReportsPage />} />
+
+                {/* All roles */}
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/medicines" element={<MedicinesPage />} />
+
+                {/* ADMIN, PHARMACIST, SUPPLIER_MANAGER */}
+                <Route element={<RoleRoute allowedRoles={['ADMIN', 'PHARMACIST', 'SUPPLIER_MANAGER']} />}>
+                  <Route path="/inventory" element={<InventoryPage />} />
+                </Route>
+
+                {/* ADMIN, PHARMACIST, CASHIER, DOCTOR */}
+                <Route element={<RoleRoute allowedRoles={['ADMIN', 'PHARMACIST', 'CASHIER', 'DOCTOR']} />}>
+                  <Route path="/prescriptions" element={<PrescriptionsPage />} />
+                  <Route path="/patients"      element={<PatientsPage />} />
+                </Route>
+
+                {/* ADMIN, PHARMACIST, CASHIER */}
+                <Route element={<RoleRoute allowedRoles={['ADMIN', 'PHARMACIST', 'CASHIER']} />}>
+                  <Route path="/sales" element={<SalesPage />} />
+                </Route>
+
+                {/* ADMIN, SUPPLIER_MANAGER */}
+                <Route element={<RoleRoute allowedRoles={['ADMIN', 'SUPPLIER_MANAGER']} />}>
+                  <Route path="/suppliers" element={<SuppliersPage />} />
+                </Route>
+
+                {/* ADMIN, PHARMACIST, SUPPLIER_MANAGER */}
+                <Route element={<RoleRoute allowedRoles={['ADMIN', 'PHARMACIST', 'SUPPLIER_MANAGER']} />}>
+                  <Route path="/reports" element={<ReportsPage />} />
+                </Route>
               </Route>
             </Route>
           </Routes>

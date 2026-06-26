@@ -24,5 +24,7 @@ public interface SaleService {
 
     SaleResponse voidSale(Long id, String reason);
 
+    SaleResponse refundSale(Long id, String reason);
+
     DailySummaryResponse getDailySummary(LocalDate date);
 }

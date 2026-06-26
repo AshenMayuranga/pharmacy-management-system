@@ -174,7 +174,7 @@ export interface PurchaseOrder {
 export interface LiveMetrics {
   date: string;
   salesToday: number;
-  revenuToday: number;
+  revenueToday: number;
   totalItemsSoldToday: number;
   lastUpdated: string;
 }

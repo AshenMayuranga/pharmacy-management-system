@@ -67,6 +67,14 @@ public class SaleController {
         return ResponseEntity.ok(saleService.voidSale(id, reason));
     }
 
+    @PutMapping("/{id}/refund")
+    public ResponseEntity<SaleResponse> refundSale(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body) {
+        String reason = body.getOrDefault("reason", "No reason provided");
+        return ResponseEntity.ok(saleService.refundSale(id, reason));
+    }
+
     @GetMapping("/summary/daily")
     public ResponseEntity<DailySummaryResponse> getDailySummary(
             @RequestParam(required = false)
